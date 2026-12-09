@@ -36,3 +36,10 @@ jobs:
           if [ "$arch" = x86_64 ]; then arch=x64; fi
           QUICHE_NATIVE_DIR="$PWD/Cloudflare.QuicheNet.NativeAssets.macOS/runtimes/osx-$arch/native" \
             dotnet Cloudflare.QuicheNet.Tests/bin/Debug/net10.0/Cloudflare.QuicheNet.Tests.dll --native
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quiche-bindgen-apple
+          path: |
+            Cloudflare.QuicheNet.NativeAssets.macOS/runtimes
+            Cloudflare.QuicheNet.NativeAssets.iOS/**/*.xcframework
+          if-no-files-found: error
