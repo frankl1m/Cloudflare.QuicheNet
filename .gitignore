@@ -395,3 +395,9 @@ quiche*.rs
 
 # Portable managed ABI declarations are source, not a host-generated output.
 !Cloudflare.QuicheNet/NativeMethods.g.cs
+
+# herramientas locales
+.serena/
+graphify-out/
+.graphify/
+.claude/settings.local.json
