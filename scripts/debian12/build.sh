@@ -2,7 +2,7 @@
 # Builds libquiche_bindgen.so for linux-x64, linux-arm64 and linux-arm on Debian 12.
 #
 # Usage: scripts/debian12/build.sh [--tests] [target...]
-#   target: linux-x64, linux-arm64, linux-arm (default: all three)
+#   target: linux-x64, linux-arm64, linux-arm, linux-x86 (default: the first three)
 #
 # Sources are copied to $WORK (default ~/quichenet-build) so the build doesn't
 # overwrite the generated bindings in the repository, and the libraries are
@@ -24,7 +24,7 @@ TARGETS=()
 for arg in "$@"; do
     case "$arg" in
         --tests) RUN_TESTS=1 ;;
-        linux-x64|linux-arm64|linux-arm) TARGETS+=("$arg") ;;
+        linux-x64|linux-arm64|linux-arm|linux-x86) TARGETS+=("$arg") ;;
         *) echo "Unknown argument: $arg" >&2; exit 2 ;;
     esac
 done
@@ -35,6 +35,7 @@ triple_of() {
         linux-x64)   echo x86_64-unknown-linux-gnu ;;
         linux-arm64) echo aarch64-unknown-linux-gnu ;;
         linux-arm)   echo armv7-unknown-linux-gnueabihf ;;
+        linux-x86)   echo i686-unknown-linux-gnu ;;
     esac
 }
 
@@ -61,6 +62,12 @@ export CC_armv7_unknown_linux_gnueabihf=arm-linux-gnueabihf-gcc
 export CXX_armv7_unknown_linux_gnueabihf=arm-linux-gnueabihf-g++
 export AR_armv7_unknown_linux_gnueabihf=arm-linux-gnueabihf-ar
 export CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER=arm-linux-gnueabihf-gcc
+
+export CC_i686_unknown_linux_gnu=i686-linux-gnu-gcc
+export CXX_i686_unknown_linux_gnu=i686-linux-gnu-g++
+export AR_i686_unknown_linux_gnu=i686-linux-gnu-ar
+export CARGO_TARGET_I686_UNKNOWN_LINUX_GNU_LINKER=i686-linux-gnu-gcc
+export BINDGEN_EXTRA_CLANG_ARGS_i686_unknown_linux_gnu="--sysroot=/usr/i686-linux-gnu -I/usr/i686-linux-gnu/include"
 export BINDGEN_EXTRA_CLANG_ARGS_armv7_unknown_linux_gnueabihf="--sysroot=/usr/arm-linux-gnueabihf -I/usr/arm-linux-gnueabihf/include"
 
 for target in "${TARGETS[@]}"; do
