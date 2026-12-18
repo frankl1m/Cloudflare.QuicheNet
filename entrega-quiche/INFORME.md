@@ -31,7 +31,7 @@ Las librerías de Linux se compilan con los cuatro parches aplicados, dentro de 
 **Verificación:**
 
 - **Formato:** x86-64 y ARM aarch64 son ELF 64-bit shared object. Solo dependen de `libgcc_s.so.1` y `libc.so.6`, más el cargador en x86-64.
-- **glibc:** la versión más alta que requieren es `GLIBC_2.17`: cargan desde Debian 8, Ubuntu 14.04 y CentOS 7. Para Alpine están `linux-musl-x64` y `linux-musl-arm64`; para Windows 7 a 8.1, `win7-x64` y `win7-x86`.
+- **glibc:** la versión más alta que requieren es `GLIBC_2.17`: cargan desde Debian 8, Ubuntu 14.04 y CentOS 7. Para Alpine están `linux-musl-x64` y `linux-musl-arm64`; para Windows 7 a 8.1, `win7-x64` y `win7-x86`. Para Windows XP SP3, Server 2003 y Vista, `winxp-x86` (SSE2; SHA-256 `04902fe71bd168d9eba1500add040b8e79429b35b6481e85af4c7073ef3c1694`): probado con HTTP/3 real en un XP SP3 de 32 bits; en Server 2003 y Vista, sin ejecutar.
 - **Exports:** cada una tiene 172 con el prefijo `_quiche_` (`nm -D --defined-only`), igual que las DLL.
 
   ```
