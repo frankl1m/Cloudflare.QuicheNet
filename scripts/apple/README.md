@@ -47,6 +47,9 @@ python3 scripts/macos/verify.py
 python3 scripts/apple/verify.py --link
 ```
 
+`scripts/apple/run-simulator-smoke.sh` then runs those probes on the oldest iOS and tvOS simulators of the
+Mac; with `OLD_IOS=15.5` it first asks Apple for that runtime. The CI does it after `verify.py --link`.
+
 For targeted iteration, `build.sh ios`, `build.sh maccatalyst`, `build.sh macos`, and `build.sh tvos`
 build only that platform (tvOS preserves existing non-tvOS slices). Each invocation replaces the generated XCFramework;
 run `all` before packaging a complete Apple distribution. iPadOS uses the iOS slices; it does not need a separate library. Generated binaries stay

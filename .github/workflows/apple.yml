@@ -2,7 +2,7 @@ name: Apple validation
 on:
   workflow_dispatch:
   push:
-    branches: ['feature/brutal-tuic']
+    branches: ['feature/brutal-tuic', 'trabajo/movil-nativo']
     paths:
       - 'Cloudflare.QuicheNet/**'
       - 'Cloudflare.QuicheNet.Tests/**'
@@ -43,6 +43,12 @@ jobs:
           if-no-files-found: error
       - run: ./scripts/apple/build.sh all
       - run: python3 scripts/apple/verify.py --link
+      - name: Native smoke on this macOS and on the oldest simulators
+        env:
+          OLD_IOS: '15.5'  # the oldest that Xcode 16.4 runs; without it, the oldest installed
+        run: |
+          ./scripts/macos/run-smoke.sh
+          ./scripts/apple/run-simulator-smoke.sh
       - uses: actions/upload-artifact@v7
         with:
           name: quiche-bindgen-apple

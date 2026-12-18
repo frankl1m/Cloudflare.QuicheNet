@@ -89,9 +89,17 @@ for abi in "${ABIS[@]}"; do
     cxx_libs="$WORK/cxx-$abi"
     mkdir -p "$cxx_libs"
     cp "$SYSROOT/usr/lib/$(include_of "$triple")/"libc++{_static,abi}.a "$cxx_libs/"
+    # The 32-bit libraries also load on Android 4.1 (API 16): compat16.c has what its libc lacks.
+    compat=""
+    if [ "$rid" = android-arm ] || [ "$rid" = android-x86 ]; then
+        "$LLVM/bin/clang" "--target=$(clang_triple_of "$triple")$API" -Os -fPIC -fno-builtin -ffunction-sections -Wall -Werror \
+            -c "$SCRIPT_DIR/compat16.c" -o "$cxx_libs/compat16.o"
+        compat="-C link-arg=$cxx_libs/compat16.o"
+        touch src/lib.rs   # cargo doesn't track the object
+    fi
     env "BINDGEN_EXTRA_CLANG_ARGS_$triple=--target=$(clang_triple_of "$triple")$API --sysroot=$SYSROOT -I$SYSROOT/usr/include/$(include_of "$triple")" \
         BORING_BSSL_RUST_CPPLIB=static=c++_static \
-        RUSTFLAGS="-L native=$cxx_libs -l static=c++abi" \
+        RUSTFLAGS="-L native=$cxx_libs -l static=c++abi $compat" \
         cargo ndk -t "$abi" -P "$API" build --release
     # With or without rustfmt: as one line, pick each check.
     tr '\n' ' ' < src/quiche.rs | grep -oE '"(Size of |Alignment of |Offset of field: )(quiche_send_info|quiche_path_stats|quiche_stats|timespec|sockaddr_storage)[^"]*"\] *\[[^]]*- *[0-9]+usize' > "$WORK/layout-$abi.rs"
@@ -134,11 +142,20 @@ for abi in "${ABIS[@]}"; do
         [ "$bind" = GLOBAL ] || continue
         echo "$api_symbols" | grep -qx "$name" || old_api_errors+=" $name"
     done < <("$LLVM/bin/llvm-readelf" --dyn-syms -W "$lib" | awk '$7 == "UND" && $8 != "" {sub(/@.*/, "", $8); print $5, $8}')
+    loads_on="$API"
+    if [ -n "$compat" ]; then
+        # The NDK has no API 16 stubs: api16-imports.txt lists the imports found in the libraries of
+        # Google's Android 4.1 images, ARM and x86. Add a new one only after finding it there.
+        loads_on=16
+        while read -r name; do
+            grep -qxE "$name( $rid)?" "$SCRIPT_DIR/api16-imports.txt" || old_api_errors+=" $name(not-in-api16-imports.txt)"
+        done < <("$LLVM/bin/llvm-readelf" --dyn-syms -W "$lib" | awk '$7 == "UND" && $8 != "" && $5 == "GLOBAL" {sub(/@.*/, "", $8); print $8}')
+    fi
     if [ -n "$old_api_errors" ]; then
-        echo "error: $abi would not load on API $API:$old_api_errors" >&2
+        echo "error: $abi would not load on API $loads_on:$old_api_errors" >&2
         exit 1
     fi
-    echo "loads on API $API: DT_HASH, no packed relocations, no ELF TLS, imports present"
+    echo "loads on API $loads_on: DT_HASH, no packed relocations, no ELF TLS, imports present"
     echo "layout:"
     sed -E 's/^"([^"]+)".*- *([0-9]+)usize$/  \1 = \2/' "$WORK/layout-$abi.rs"
 
