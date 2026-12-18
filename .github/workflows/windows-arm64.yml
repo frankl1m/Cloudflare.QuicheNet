@@ -34,9 +34,11 @@ jobs:
             if (!$clang) { throw 'ARM64 libclang not found' }
             $env:LIBCLANG_PATH = $clang.DirectoryName
           }
-          # BoringSSL 4.22 does not build its ARM64 assembly with MSVC.
+          # BoringSSL does not build its ARM64 assembly with MSVC, and boring-sys
+          # leaves the C runtime to the toolchain file when there is one.
           $toolchain = Join-Path $env:RUNNER_TEMP 'boringssl-win-arm64.cmake'
-          'set(OPENSSL_NO_ASM ON CACHE BOOL "" FORCE)' | Set-Content $toolchain
+          @('set(OPENSSL_NO_ASM ON CACHE BOOL "" FORCE)',
+            'set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded CACHE STRING "" FORCE)') | Set-Content $toolchain
           $env:CMAKE_TOOLCHAIN_FILE = $toolchain.Replace('\', '/')
           cargo build --manifest-path quiche-bindgen/Cargo.toml --release --target aarch64-pc-windows-msvc
       - name: Exercise the ABI from .NET ARM64
