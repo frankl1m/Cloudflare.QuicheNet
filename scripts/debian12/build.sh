@@ -85,9 +85,8 @@ for target in "${TARGETS[@]}"; do
     stdcxx="$("${!cxx:-g++}" -print-file-name=libstdc++.a)"
     BORING_BSSL_RUST_CPPLIB=static=stdc++ RUSTFLAGS="-L native=$(dirname "$(realpath "$stdcxx")")" \
         cargo build --release --target "$triple"
-    # bindgen writes without rustfmt, so the whole file is one line: pick each check.
-    grep -oE '"(Size of |Alignment of |Offset of field: )(quiche_send_info|quiche_path_stats|quiche_stats|timespec|sockaddr_storage)[^"]*"\] *\[[^]]*- *[0-9]+usize' \
-        src/quiche.rs > "$WORK/layout-$target.rs"
+    # With or without rustfmt: as one line, pick each check.
+    tr '\n' ' ' < src/quiche.rs | grep -oE '"(Size of |Alignment of |Offset of field: )(quiche_send_info|quiche_path_stats|quiche_stats|timespec|sockaddr_storage)[^"]*"\] *\[[^]]*- *[0-9]+usize' > "$WORK/layout-$target.rs"
 done
 
 echo "=== verify"
