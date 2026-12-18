@@ -20,10 +20,10 @@ jobs:
   apple:
     runs-on: macos-15-intel  # los arm64 se quedan sin runner
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
       - uses: dtolnay/rust-toolchain@stable
@@ -36,7 +36,7 @@ jobs:
           if [ "$arch" = x86_64 ]; then arch=x64; fi
           QUICHE_NATIVE_DIR="$PWD/Cloudflare.QuicheNet.NativeAssets.macOS/runtimes/osx-$arch/native" \
             dotnet Cloudflare.QuicheNet.Tests/bin/Debug/net10.0/Cloudflare.QuicheNet.Tests.dll --native
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: quiche-bindgen-apple
           path: |

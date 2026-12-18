@@ -16,7 +16,7 @@
     <AppleQuicheFramework>$(MSBuildThisFileDirectory)Frameworks/quiche_bindgen.xcframework</AppleQuicheFramework>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="MinVer" Version="7.0.0" PrivateAssets="all" />
+    <PackageReference Include="MinVer" Version="8.0.0" PrivateAssets="all" />
     <None Include="Frameworks/quiche_bindgen.xcframework/**/*" Pack="true" PackagePath="Frameworks/quiche_bindgen.xcframework/%(RecursiveDir)%(Filename)%(Extension)" />
     <None Include="buildTransitive/Cloudflare.QuicheNet.NativeAssets.iOS.targets" Pack="true" PackagePath="buildTransitive/" />
   </ItemGroup>

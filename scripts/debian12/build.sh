@@ -66,6 +66,9 @@ export CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER=arm-linux-gnueabihf-gcc
 export CC_i686_unknown_linux_gnu=i686-linux-gnu-gcc
 export CXX_i686_unknown_linux_gnu=i686-linux-gnu-g++
 export AR_i686_unknown_linux_gnu=i686-linux-gnu-ar
+# BoringSSL 5 refuses to build its x86 assembly without SSE2, which Rust's i686 already requires.
+export CFLAGS_i686_unknown_linux_gnu=-msse2
+export CXXFLAGS_i686_unknown_linux_gnu=-msse2
 export CARGO_TARGET_I686_UNKNOWN_LINUX_GNU_LINKER=i686-linux-gnu-gcc
 export BINDGEN_EXTRA_CLANG_ARGS_i686_unknown_linux_gnu="--sysroot=/usr/i686-linux-gnu -I/usr/i686-linux-gnu/include"
 export BINDGEN_EXTRA_CLANG_ARGS_armv7_unknown_linux_gnueabihf="--sysroot=/usr/arm-linux-gnueabihf -I/usr/arm-linux-gnueabihf/include"

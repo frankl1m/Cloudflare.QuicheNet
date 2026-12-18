@@ -11,4 +11,4 @@ quiche = { path = "../quiche/quiche", features = ["ffi", "boringssl-boring-crate
 
 [build-dependencies]
 csbindgen = "1.9.6"
-bindgen = "0.72.1"
+bindgen = "0.73.2"

@@ -16,13 +16,13 @@ jobs:
       CARGO_PROFILE_RELEASE_STRIP: debuginfo
       LIBCLANG_PATH: 'C:\Program Files\LLVM\bin'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-pc-windows-msvc
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
       - name: Build Windows ARM64
@@ -44,7 +44,7 @@ jobs:
           if ($dotnetInfo -notmatch '(?im)^\s*RID:\s+win-arm64\s*$') { throw $dotnetInfo }
           $env:QUICHE_NATIVE_DIR = "$env:CARGO_TARGET_DIR\aarch64-pc-windows-msvc\release"
           dotnet run --project Cloudflare.QuicheNet.Tests -p:TargetFrameworks=net10.0 -p:BuildNativeAssets=false -- --native
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: quiche-bindgen-win-arm64
           path: C:/qtarget/aarch64-pc-windows-msvc/release/quiche_bindgen.dll

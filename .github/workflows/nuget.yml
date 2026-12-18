@@ -32,11 +32,11 @@ jobs:
           'unknown'
         ) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - name: Install cross-compilation tools (Linux)
@@ -82,11 +82,11 @@ jobs:
           'unknown'
         ) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - name: Setup Android SDK
@@ -96,7 +96,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         uses: nttld/setup-ndk@v1
         with:
-          ndk-version: r29
+          ndk-version: r30
           link-to-sdk: true
       - name: Install cross-compilation tools (Android)
         if: matrix.os == 'ubuntu-latest'
