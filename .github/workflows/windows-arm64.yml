@@ -14,6 +14,7 @@ jobs:
       CARGO_TARGET_DIR: 'C:\qtarget'
       CARGO_PROFILE_RELEASE_DEBUG: '0'
       CARGO_PROFILE_RELEASE_STRIP: debuginfo
+      RUSTFLAGS: '-C target-feature=+crt-static'  # sin MSVCP140.dll ni VCRUNTIME140.dll
       LIBCLANG_PATH: 'C:\Program Files\LLVM\bin'
     steps:
       - uses: actions/checkout@v7

@@ -81,8 +81,13 @@ for abi in "${ABIS[@]}"; do
     # the headers of r30 reject a triple without the API level; bindgen looks up
     # the variable with dashes first, so this one wins. src/quiche.rs is shared
     # by all targets: removing it makes build.rs write this target's.
+    # cargo only reruns build.rs when the header changes.
     rm -f src/quiche.rs
+    touch include/quiche.h
+    # BoringSSL 5 needs the C++ runtime: link it in, apps don't ship libc++_shared.so.
     env "BINDGEN_EXTRA_CLANG_ARGS_$triple=--target=$(clang_triple_of "$triple")$API --sysroot=$SYSROOT -I$SYSROOT/usr/include/$(include_of "$triple")" \
+        BORING_BSSL_RUST_CPPLIB=static=c++_static \
+        RUSTFLAGS="-L native=$SYSROOT/usr/lib/$(include_of "$triple") -l static=c++abi" \
         cargo ndk -t "$abi" -P "$API" build --release
     # bindgen writes without rustfmt, so the whole file is one line: pick each check.
     grep -oE '"(Size of |Alignment of |Offset of field: )(quiche_send_info|quiche_path_stats|quiche_stats|timespec|sockaddr_storage)[^"]*"\] *\[[^]]*- *[0-9]+usize' \

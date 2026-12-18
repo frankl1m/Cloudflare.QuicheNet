@@ -77,8 +77,14 @@ for target in "${TARGETS[@]}"; do
     triple="$(triple_of "$target")"
     echo "=== build $target ($triple)"
     # src/quiche.rs is shared by all targets: removing it makes build.rs write this target's.
+    # cargo only reruns build.rs when the header changes.
     rm -f src/quiche.rs
-    cargo build --release --target "$triple"
+    touch include/quiche.h
+    # BoringSSL 5 needs the C++ runtime: link it in, so the library doesn't need libstdc++.so.6.
+    cxx="CXX_${triple//-/_}"
+    stdcxx="$("${!cxx:-g++}" -print-file-name=libstdc++.a)"
+    BORING_BSSL_RUST_CPPLIB=static=stdc++ RUSTFLAGS="-L native=$(dirname "$(realpath "$stdcxx")")" \
+        cargo build --release --target "$triple"
     # bindgen writes without rustfmt, so the whole file is one line: pick each check.
     grep -oE '"(Size of |Alignment of |Offset of field: )(quiche_send_info|quiche_path_stats|quiche_stats|timespec|sockaddr_storage)[^"]*"\] *\[[^]]*- *[0-9]+usize' \
         src/quiche.rs > "$WORK/layout-$target.rs"
@@ -94,6 +100,10 @@ for target in "${TARGETS[@]}"; do
         | grep -E ' T _quiche_(config_set_initial_rtt|conn_set_brutal_rate|conn_export_keying_material|conn_set_session)$'
     echo "max GLIBC symbol version: $(objdump -T "$lib" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)"
     echo "NEEDED: $(objdump -p "$lib" | awk '/NEEDED/ {print $2}' | tr '\n' ' ')"
+    if objdump -p "$lib" | grep -q 'NEEDED.*libstdc++'; then
+        echo "error: $target needs libstdc++.so.6" >&2
+        exit 1
+    fi
     echo "layout:"
     sed -E 's/^"([^"]+)".*- *([0-9]+)usize$/  \1 = \2/' "$WORK/layout-$target.rs"
 done
