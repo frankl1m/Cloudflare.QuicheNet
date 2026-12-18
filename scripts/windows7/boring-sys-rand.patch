@@ -1,0 +1,47 @@
+--- a/deps/boringssl/crypto/rand/windows.cc
++++ b/deps/boringssl/crypto/rand/windows.cc
+@@ -60,15 +60,42 @@
+ typedef BOOL(WINAPI *ProcessPrngFunction)(PBYTE pbData, SIZE_T cbData);
+ static ProcessPrngFunction g_processprng_fn = nullptr;
+ 
++// ProcessPrng only exists since Windows 10. Before it, use RtlGenRandom, which
++// advapi32 exports as SystemFunction036 and which takes a ULONG length.
++typedef BOOLEAN(WINAPI *RtlGenRandomFunction)(PVOID buf, ULONG len);
++static RtlGenRandomFunction g_rtlgenrandom_fn = nullptr;
++
++static BOOL WINAPI rtlgenrandom_as_processprng(PBYTE out, SIZE_T requested) {
++  while (requested > 0) {
++    ULONG todo = requested < ULONG_MAX ? (ULONG)requested : ULONG_MAX;
++    if (!g_rtlgenrandom_fn(out, todo)) {
++      return FALSE;
++    }
++    out += todo;
++    requested -= todo;
++  }
++  return TRUE;
++}
++
+ static void init_processprng() {
+   HMODULE hmod = LoadLibraryW(L"bcryptprimitives");
++  if (hmod != nullptr) {
++    g_processprng_fn =
++        (ProcessPrngFunction)GetProcAddress(hmod, "ProcessPrng");
++  }
++  if (g_processprng_fn != nullptr) {
++    return;
++  }
++  hmod = LoadLibraryW(L"advapi32");
+   if (hmod == nullptr) {
+     abort();
+   }
+-  g_processprng_fn = (ProcessPrngFunction)GetProcAddress(hmod, "ProcessPrng");
+-  if (g_processprng_fn == nullptr) {
++  g_rtlgenrandom_fn =
++      (RtlGenRandomFunction)GetProcAddress(hmod, "SystemFunction036");
++  if (g_rtlgenrandom_fn == nullptr) {
+     abort();
+   }
++  g_processprng_fn = rtlgenrandom_as_processprng;
+ }
+ 
+ void bssl::CRYPTO_init_sysrand() {

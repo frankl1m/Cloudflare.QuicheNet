@@ -4,7 +4,7 @@
 
 ## Resultado
 
-- **Compatibilidad.** Las dos librerías se compilaron en Debian 12.15 y piden como mucho **glibc 2.34**, así que cargan en Debian 12 (glibc 2.36) y en distribuciones más nuevas.
+- **Compatibilidad.** Se compilan en Debian 12 con zig y piden como mucho **glibc 2.17**: cargan desde Debian 8, Ubuntu 14.04 y CentOS 7. Para Alpine están las de `linux-musl-*`.
 - **Funciones exportadas.** Cada `.so` exporta las 172 funciones `_quiche_`, igual que las DLL de Windows, incluidas `_quiche_conn_set_brutal_rate` y `_quiche_conn_export_keying_material`.
 - **Pruebas.** En linux-x64 pasan **1067 pruebas de quiche y no falla ninguna**. Son las mismas que en Windows, menos las dos que solo se ejecutan allí (`send_info.at` en Windows).
 - **arm64.** La versión arm64 se compiló en cruzado y no se ha ejecutado en hardware ARM.

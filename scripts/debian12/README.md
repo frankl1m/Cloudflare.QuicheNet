@@ -1,6 +1,6 @@
 # Linux build on Debian 12
 
-Builds `libquiche_bindgen.so` for `linux-x64`, `linux-arm64` and `linux-arm` (armhf, 32-bit) against Debian 12 (glibc 2.36), so the libraries also load on newer distributions.
+Builds `libquiche_bindgen.so` on Debian 12 with zig ([cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild)): `linux-x64`, `linux-arm64`, `linux-arm` (armhf) and `linux-x86` for glibc 2.17 or later (Debian 8, Ubuntu 14.04, CentOS 7), and `linux-musl-x64` and `linux-musl-arm64` for Alpine.
 
 From Windows, through WSL:
 
@@ -13,7 +13,7 @@ wsl -d Debian12 --user root bash scripts/debian12/build.sh linux-arm   # only so
 
 On a Debian 12 machine, run `setup.sh` as root and then `build.sh`.
 
-`build.sh` copies the sources to `~/quichenet-build`, so the bindings generated in the repository (`NativeMethods.g.cs`) aren't overwritten. With no target it builds the three. The libraries go to `entrega-quiche/<target>`; set `OUT` to use another directory, and `RUNTIMES` to also copy them to `$RUNTIMES/<target>/native`, the .NET runtimes layout. Pass `--tests` to also run the quiche tests on linux-x64.
+`build.sh` copies the sources to `~/quichenet-build`, so the bindings generated in the repository (`NativeMethods.g.cs`) aren't overwritten. With no target it builds all six. The libraries go to `entrega-quiche/<target>`; set `OUT` to use another directory, and `RUNTIMES` to also copy them to `$RUNTIMES/<target>/native`, the .NET runtimes layout. Pass `--tests` to also run the quiche tests on linux-x64.
 
 For each target it prints the exports (173 `_quiche_` functions), the highest GLIBC symbol version, NEEDED, and the size and offsets that bindgen computed for `quiche_send_info`, `quiche_path_stats` and `quiche_stats`, which are kept in `~/quichenet-build/layout-<target>.rs`. On `linux-arm`, `timespec` is `{i32, i32}` and `sockaddr_storage` is 4-aligned, so those structs differ from the 64-bit ones: a C# wrapper has to read them with these offsets.
 

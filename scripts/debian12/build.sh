@@ -1,8 +1,11 @@
 #!/bin/bash
-# Builds libquiche_bindgen.so for linux-x64, linux-arm64 and linux-arm on Debian 12.
+# Builds libquiche_bindgen.so for Linux on Debian 12, with zig as the C/C++ compiler and
+# linker: glibc targets load from glibc 2.17 on (Debian 8, Ubuntu 14.04, CentOS 7), and the
+# musl ones on Alpine.
 #
 # Usage: scripts/debian12/build.sh [--tests] [target...]
-#   target: linux-x64, linux-arm64, linux-arm, linux-x86 (default: the first three)
+#   target: linux-x64, linux-arm64, linux-arm, linux-x86, linux-musl-x64, linux-musl-arm64
+#   (default: all)
 #
 # Sources are copied to $WORK (default ~/quichenet-build) so the build doesn't
 # overwrite the generated bindings in the repository, and the libraries are
@@ -24,11 +27,11 @@ TARGETS=()
 for arg in "$@"; do
     case "$arg" in
         --tests) RUN_TESTS=1 ;;
-        linux-x64|linux-arm64|linux-arm|linux-x86) TARGETS+=("$arg") ;;
+        linux-x64|linux-arm64|linux-arm|linux-x86|linux-musl-x64|linux-musl-arm64) TARGETS+=("$arg") ;;
         *) echo "Unknown argument: $arg" >&2; exit 2 ;;
     esac
 done
-[ ${#TARGETS[@]} -eq 0 ] && TARGETS=(linux-x64 linux-arm64 linux-arm)
+[ ${#TARGETS[@]} -eq 0 ] && TARGETS=(linux-x64 linux-arm64 linux-arm linux-x86 linux-musl-x64 linux-musl-arm64)
 
 triple_of() {
     case "$1" in
@@ -36,6 +39,8 @@ triple_of() {
         linux-arm64) echo aarch64-unknown-linux-gnu ;;
         linux-arm)   echo armv7-unknown-linux-gnueabihf ;;
         linux-x86)   echo i686-unknown-linux-gnu ;;
+        linux-musl-x64)   echo x86_64-unknown-linux-musl ;;
+        linux-musl-arm64) echo aarch64-unknown-linux-musl ;;
     esac
 }
 
@@ -52,26 +57,11 @@ rsync -a --delete --exclude /target --exclude /src/quiche.rs --exclude /src/quic
 
 cd "$WORK/quiche-bindgen"
 
-export CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc
-export CXX_aarch64_unknown_linux_gnu=aarch64-linux-gnu-g++
-export AR_aarch64_unknown_linux_gnu=aarch64-linux-gnu-ar
-export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
-export BINDGEN_EXTRA_CLANG_ARGS_aarch64_unknown_linux_gnu="--sysroot=/usr/aarch64-linux-gnu -I/usr/aarch64-linux-gnu/include"
-
-export CC_armv7_unknown_linux_gnueabihf=arm-linux-gnueabihf-gcc
-export CXX_armv7_unknown_linux_gnueabihf=arm-linux-gnueabihf-g++
-export AR_armv7_unknown_linux_gnueabihf=arm-linux-gnueabihf-ar
-export CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER=arm-linux-gnueabihf-gcc
-
-export CC_i686_unknown_linux_gnu=i686-linux-gnu-gcc
-export CXX_i686_unknown_linux_gnu=i686-linux-gnu-g++
-export AR_i686_unknown_linux_gnu=i686-linux-gnu-ar
+# BoringSSL 5 needs the C++ runtime: zig links its libc++ in, so no libstdc++.so.6 is needed.
+export BORING_BSSL_RUST_CPPLIB=c++
 # BoringSSL 5 refuses to build its x86 assembly without SSE2, which Rust's i686 already requires.
 export CFLAGS_i686_unknown_linux_gnu=-msse2
 export CXXFLAGS_i686_unknown_linux_gnu=-msse2
-export CARGO_TARGET_I686_UNKNOWN_LINUX_GNU_LINKER=i686-linux-gnu-gcc
-export BINDGEN_EXTRA_CLANG_ARGS_i686_unknown_linux_gnu="--sysroot=/usr/i686-linux-gnu -I/usr/i686-linux-gnu/include"
-export BINDGEN_EXTRA_CLANG_ARGS_armv7_unknown_linux_gnueabihf="--sysroot=/usr/arm-linux-gnueabihf -I/usr/arm-linux-gnueabihf/include"
 
 for target in "${TARGETS[@]}"; do
     triple="$(triple_of "$target")"
@@ -80,11 +70,10 @@ for target in "${TARGETS[@]}"; do
     # cargo only reruns build.rs when the header changes.
     rm -f src/quiche.rs
     touch include/quiche.h
-    # BoringSSL 5 needs the C++ runtime: link it in, so the library doesn't need libstdc++.so.6.
-    cxx="CXX_${triple//-/_}"
-    stdcxx="$("${!cxx:-g++}" -print-file-name=libstdc++.a)"
-    BORING_BSSL_RUST_CPPLIB=static=stdc++ RUSTFLAGS="-L native=$(dirname "$(realpath "$stdcxx")")" \
-        cargo build --release --target "$triple"
+    case "$triple" in
+        *musl) RUSTFLAGS="-C target-feature=-crt-static" cargo zigbuild --release --target "$triple" ;;
+        *)     cargo zigbuild --release --target "$triple.2.17" ;;
+    esac
     # With or without rustfmt: as one line, pick each check.
     tr '\n' ' ' < src/quiche.rs | grep -oE '"(Size of |Alignment of |Offset of field: )(quiche_send_info|quiche_path_stats|quiche_stats|timespec|sockaddr_storage)[^"]*"\] *\[[^]]*- *[0-9]+usize' > "$WORK/layout-$target.rs"
 done
