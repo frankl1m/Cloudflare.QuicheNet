@@ -11,6 +11,7 @@
 # $WORK/runtimes. The struct layouts that bindgen computed for each target
 # (quiche_send_info, quiche_path_stats) are kept in $WORK/layout-<abi>.rs.
 set -euo pipefail
+# No grep -q after a pipe: it exits at the first match, and pipefail can then report no match.
 . "$HOME/.cargo/env"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -114,11 +115,11 @@ for abi in "${ABIS[@]}"; do
         | grep -E ' T _quiche_(config_set_initial_rtt|conn_set_brutal_rate|conn_export_keying_material)$'
     needed="$("$LLVM/bin/llvm-readelf" -d "$lib" | awk '/NEEDED/ {gsub(/[\[\]]/, "", $NF); print $NF}' | tr '\n' ' ')"
     echo "NEEDED: $needed"
-    if echo "$needed" | grep -q 'c++_shared'; then
+    if echo "$needed" | grep 'c++_shared' >/dev/null; then
         echo "error: $abi needs libc++_shared.so, which apps don't ship by default" >&2
         exit 1
     fi
-    if "$LLVM/bin/llvm-nm" -D --undefined-only "$lib" | grep -q '__ndk1'; then
+    if "$LLVM/bin/llvm-nm" -D --undefined-only "$lib" | grep '__ndk1' >/dev/null; then
         echo "error: $abi has unresolved libc++ symbols:" >&2
         "$LLVM/bin/llvm-nm" -D --undefined-only "$lib" | grep '__ndk1' | head >&2
         exit 1
@@ -131,16 +132,16 @@ for abi in "${ABIS[@]}"; do
     # BoringSSL's getrandom, resolve to null and fall back).
     dynamic="$("$LLVM/bin/llvm-readelf" -d "$lib")"
     old_api_errors=""
-    echo "$dynamic" | grep -q '(HASH)' || old_api_errors+=" no-DT_HASH"
-    echo "$dynamic" | grep -qE '\((RELR|ANDROID_REL|ANDROID_RELA)\)' && old_api_errors+=" packed-relocations"
-    "$LLVM/bin/llvm-readelf" -lW "$lib" | grep -q ' TLS ' && old_api_errors+=" PT_TLS"
+    echo "$dynamic" | grep '(HASH)' >/dev/null || old_api_errors+=" no-DT_HASH"
+    echo "$dynamic" | grep -E '\((RELR|ANDROID_REL|ANDROID_RELA)\)' >/dev/null && old_api_errors+=" packed-relocations"
+    "$LLVM/bin/llvm-readelf" -lW "$lib" | grep ' TLS ' >/dev/null && old_api_errors+=" PT_TLS"
     api_libs="$SYSROOT/usr/lib/$(include_of "$triple")/$API"
     api_symbols="$(for l in libc.so libm.so libdl.so liblog.so; do
         [ -f "$api_libs/$l" ] && "$LLVM/bin/llvm-nm" -D --defined-only "$api_libs/$l" | awk '{print $3}' | sed 's/@.*//'
     done | sort -u)"
     while read -r bind name; do
         [ "$bind" = GLOBAL ] || continue
-        echo "$api_symbols" | grep -qx "$name" || old_api_errors+=" $name"
+        echo "$api_symbols" | grep -x "$name" >/dev/null || old_api_errors+=" $name"
     done < <("$LLVM/bin/llvm-readelf" --dyn-syms -W "$lib" | awk '$7 == "UND" && $8 != "" {sub(/@.*/, "", $8); print $5, $8}')
     loads_on="$API"
     if [ -n "$compat" ]; then
