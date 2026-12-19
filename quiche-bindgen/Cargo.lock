@@ -455,7 +455,7 @@ dependencies = [
 
 [[package]]
 name = "qlog"
-version = "0.18.2"
+version = "0.18.3"
 dependencies = [
  "jiff",
  "serde",
@@ -465,7 +465,7 @@ dependencies = [
 
 [[package]]
 name = "quiche"
-version = "0.30.1"
+version = "0.30.2"
 dependencies = [
  "boring",
  "boring-sys",
